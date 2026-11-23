@@ -52,6 +52,55 @@ echo <%= q.call("WARNING: selected Python bundle #{requested_bundle} is not avai
 echo <%= q.call("WARNING: selected Python bundle #{requested_bundle} is not compatible with #{selected_lab}; no bundle will be loaded") %> >&2
 <% end -%>
 
+<%- container_image = field.call(:container_image).strip -%>
+<%- unless container_image.empty? -%>
+#
+# Start Jupyter server inside the user's Apptainer image (container_image field)
+#
+IMAGE=<%= q.call(container_image) %>
+if [[ ! -f "$IMAGE" || ! -r "$IMAGE" ]]; then
+  echo "ERROR: container image $IMAGE is not a readable file on $(hostname -s)" >&2
+  exit 1
+fi
+
+module purge
+cd "${NOTEBOOK_ROOT}"
+
+# Bind the shared file systems that apptainer.conf doesn't mount (home and /tmp are)
+BINDS=""
+for d in /groups /scratch /resources /clustertmp; do
+  [[ -d "$d" ]] && BINDS="${BINDS:+$BINDS,}$d"
+done
+
+# GPU sessions: NVIDIA driver libraries and devices
+NV=""
+[[ -n "${CUDA_VISIBLE_DEVICES:-}" ]] && NV="--nv"
+
+# Clean environment: the host's EESSI/module variables (PATH, LD_LIBRARY_PATH,
+# PYTHONPATH, JUPYTER_*) would break the image's Python. Pass what the session needs.
+THREADS="${SLURM_CPUS_PER_TASK:-1}"
+CENV=(
+  --env "JUPYTERLAB_WORKSPACES_DIR=${JUPYTERLAB_WORKSPACES_DIR}"
+  --env "PYTHONNOUSERSITE=1"
+  --env "OMP_NUM_THREADS=${THREADS}"
+  --env "SLURM_JOB_ID=${SLURM_JOB_ID:-}"
+  --env "SLURM_CPUS_PER_TASK=${THREADS}"
+  --env "SLURM_JOB_NODELIST=${SLURM_JOB_NODELIST:-}"
+)
+[[ -n "${CUDA_VISIBLE_DEVICES:-}" ]] && CENV+=(--env "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES}")
+
+echo "[$(date +%T)] starting Jupyter from $IMAGE on $(hostname -s)"
+apptainer --version
+apptainer exec --cleanenv "${CENV[@]}" "$IMAGE" jupyter --version || {
+  echo "ERROR: 'jupyter' is not runnable in $IMAGE - the image needs jupyterlab 4.x installed" >&2
+  exit 1
+}
+
+set -x
+exec apptainer exec $NV --cleanenv ${BINDS:+--bind "$BINDS"} "${CENV[@]}" "$IMAGE" \
+  jupyter <%= notebook_mode ? 'notebook' : 'lab' %> --config="${CONFIG_FILE}" <%= context.extra_jupyter_args.to_s %>
+<%- end -%>
+
 #
 # Start Jupyter server
 #

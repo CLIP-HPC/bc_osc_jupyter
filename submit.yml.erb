@@ -29,9 +29,9 @@ batch_connect:
   end
 -%>
 script:
-  job_name: "ood-jupyter"
+  job_name: "ood-jupyter-container"
   native:
-    - "--wckey=ood_jupyter"
+    - "--wckey=ood_jupyter-container"
     - "--partition"
     - "<%= partition %>"
     - "--ntasks"

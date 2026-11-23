@@ -55,6 +55,12 @@ attributes:
     label: "Extra Jupyter arguments"
     value: ""
     help: "Additional command-line arguments appended to the `jupyter lab`/`jupyter notebook` launch command."
+  container_image:
+    widget: "path_selector"
+    label: "Container image (optional)"
+    show_hidden: false
+    show_files: true
+    help: "Apptainer image (.sif) that provides JupyterLab 4.x (jupyter_server 2.x). If set, Jupyter runs inside this image: the Jupyter version and Python bundle fields are ignored, and the Softwares (module) panel is not available. /groups, /scratch, /resources and /clustertmp are mounted; GPU sessions get --nv."
   working_dir:
     widget: "path_selector"
     label: "Root directory"
@@ -127,6 +133,7 @@ form:
   - mode
   - python_bundle_module
   - extra_jupyter_args
+  - container_image
   - working_dir
   - partition
   - gpu_type

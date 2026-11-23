@@ -1,10 +1,10 @@
 ---
-name: Jupyter
+name: Jupyter (container test)
 category: Interactive Apps
 subcategory: Servers
 role: batch_connect
 description: |
-  Launch a [Jupyter] server with [Python] on the CBE cluster.
+  Launch a [Jupyter] server with [Python] on the CBE cluster, optionally from your own Apptainer image. (Test version.)
 
   [Jupyter]: https://jupyter.org/
   [Python]: https://www.python.org/
