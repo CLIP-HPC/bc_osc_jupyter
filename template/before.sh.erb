@@ -62,6 +62,9 @@ c.ServerApp.open_browser = False
 c.NotebookApp.allow_origin = '*'
 c.NotebookApp.notebook_dir = '${NOTEBOOK_ROOT}'
 c.NotebookApp.disable_check_xsrf = True
+# Users can't create /groups/.Trash-<uid>, so "Move to trash" fails there;
+# delete permanently instead (restore from .snapshot), see CLIP-HPC/bc_osc_jupyter#5
+c.FileContentsManager.delete_to_trash = False
 EOL
 
 # A notebook's kernel gets a snapshot of the server's environment when it is
